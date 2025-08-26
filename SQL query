@@ -1,0 +1,24 @@
+-- Создаем индекс по колонке block_height для ускорения поиска и сортировки
+CREATE INDEX IF NOT EXISTS idx_test_txs_block_height ON test_txs(block_height);
+
+-- CTE limited_txs: выбираем первые 10 транзакций с наибольшим block_height
+WITH limited_txs AS (
+  SELECT block_height
+  FROM test_txs
+  ORDER BY block_height DESC
+  LIMIT 10
+),
+
+-- CTE distinct_blocks: выделяем уникальные номера блоков из limited_txs
+distinct_blocks AS (
+  SELECT DISTINCT block_height
+  FROM limited_txs
+)
+
+-- Основной запрос: выбираем все транзакции,
+-- которые принадлежат блокам из distinct_blocks,
+-- сортируем результат по убыванию block_height
+SELECT *
+FROM test_txs
+WHERE block_height IN (SELECT block_height FROM distinct_blocks)
+ORDER BY block_height DESC;
